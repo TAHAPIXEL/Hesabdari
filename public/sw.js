@@ -1,4 +1,4 @@
-const CACHE_NAME = "hesabdari-novin-v18";
+const CACHE_NAME = "hesabdari-novin-v19";
 
 const CORE_ASSETS = [
   "/",
@@ -24,21 +24,7 @@ const ICON_ASSETS = [
 ];
 
 const FONT_ASSETS = [
-  "/fonts/AbarLow-Regular.woff",
-  "/fonts/AbarLow-SemiBold.woff",
-  "/fonts/AbarLow-Bold.woff",
-  "/fonts/AbarLow-ExtraBold.woff",
-  "/fonts/AbarLow-Black.woff",
-  "/fonts/AbarMid-Regular.woff",
-  "/fonts/AbarMid-SemiBold.woff",
-  "/fonts/AbarMid-Bold.woff",
-  "/fonts/AbarMid-ExtraBold.woff",
-  "/fonts/AbarMid-Black.woff",
-  "/fonts/AbarHigh-Regular.woff",
-  "/fonts/AbarHigh-SemiBold.woff",
-  "/fonts/AbarHigh-Bold.woff",
-  "/fonts/AbarHigh-ExtraBold.woff",
-  "/fonts/AbarHigh-Black.woff",
+  "/fonts/Vazirmatn-Variable.woff2",
 ];
 
 const PRECACHE_ASSETS = [...CORE_ASSETS, ...ICON_ASSETS, ...FONT_ASSETS];

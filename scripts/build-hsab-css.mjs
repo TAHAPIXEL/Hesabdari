@@ -20,9 +20,7 @@ const SRC_CSS = path.join(ROOT, 'src/styles/hsab-tailwind.css');
 const HTML_PATH = path.join(ROOT, 'public/hsab.html');
 
 const REQUIRED_TOKENS = [
-  'AbarLow',
-  'AbarMid',
-  'AbarHigh',
+  'Vazirmatn',
   '.rise,.stag>*{animation:none',
   'env(safe-area-inset-top,0px)',
   '#qrHost{display:none',
