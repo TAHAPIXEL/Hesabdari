@@ -1373,16 +1373,35 @@
   .p-tot div{display:flex;justify-content:space-between;padding:2px 0}
   .p-tot .big{font-family:var(--font-high);font-size:16px;font-weight:900;border-top:1px dashed #666;margin-top:4px;padding-top:6px}
   .p-foot{text-align:center;margin-top:14px;font-family:var(--font-low);font-size:11px;border-top:1px dashed #666;padding-top:8px}
-  .lbl-print-sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;padding:4mm;direction:ltr}
+  .lbl-print-sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;padding:0;direction:ltr}
   .lbl-print-sheet.roll{grid-template-columns:1fr;gap:3mm;padding:2mm}
   .lbl-print-item{
-    border:1px dashed #bbb;border-radius:2mm;padding:3mm 2mm;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;
+    border:0.2mm dashed #c4c4c4;border-radius:1mm;padding:1.2mm 1.5mm;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.8mm;
     page-break-inside:avoid;break-inside:avoid;background:#fff;color:#000;
   }
-  .lbl-print-item svg{width:100%;max-width:52mm;height:14mm;display:block}
+  .lbl-print-item svg{width:100%;max-width:44mm;height:11mm;display:block}
+  .lbl-tag{font-family:var(--font-low);font-size:5.5pt;line-height:1.1;color:#333;align-self:stretch;margin-bottom:0.6mm;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
   .lbl-print-item .lbl-code{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:10.5pt;font-weight:800;letter-spacing:.12em;color:#000;direction:ltr;line-height:1.15;
+    font-size:7.5pt;font-weight:800;letter-spacing:.08em;color:#000;direction:ltr;line-height:1.15;
   }
+}
+
+@layer components {
+  /* نوار موجودی: سه مقدار در یک کادر فشرده (موبایل: ردیفی؛ دسکتاپ: سه ستون) */
+  .kpi-strip{display:grid;grid-template-columns:1fr;padding:0;overflow:hidden}
+  .kpi-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .kpi-row:last-child{border-bottom:0}
+  .kpi-row b{font-size:15px;font-weight:800;white-space:nowrap}
+  .kpi-row small{font-size:11px;font-weight:600}
+  @media (min-width:640px){
+    .kpi-strip{grid-template-columns:repeat(3,1fr)}
+    .kpi-row{flex-direction:column;align-items:flex-start;gap:6px;border-bottom:0;border-inline-start:1px solid var(--line)}
+    .kpi-row:first-child{border-inline-start:0}
+  }
+  /* فهرست چاپ برچسب */
+  .lbl-q-row{align-items:center;gap:10px}
+  .lbl-q-ctl{display:flex;align-items:center;gap:6px;flex:none}
+  .lbl-q-n{min-width:36px;text-align:center;font-size:15px}
 }
