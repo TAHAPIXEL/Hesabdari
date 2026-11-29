@@ -88,8 +88,8 @@ jobs:
             BADGING=$("$AAPT2" dump badging hesabdari.apk)
             echo "$BADGING" | head -n 25
             echo "$BADGING" | grep -q "name='ir.hesabdari.novin'"
-            echo "$BADGING" | grep -q "versionName='1.1.1'"
-            echo "$BADGING" | grep -q "versionCode='15'"
+            echo "$BADGING" | grep -q "versionName='1.1.2'"
+            echo "$BADGING" | grep -q "versionCode='16'"
             echo "$BADGING" | grep -q "حسابداری"
           fi
 
@@ -100,19 +100,22 @@ jobs:
           path: hesabdari.apk
           if-no-files-found: error
 
-      - name: Publish Signed APK to GitHub Releases (v1.1.1 + update older tags)
+      - name: Publish Signed APK to GitHub Releases (v1.1.2 + update older tags)
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/arena/') || github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          TAG="v1.1.1"
-          TITLE="اپلیکیشن اندروید حسابداری — فروشگاه نوین آشپزخانه (نسخه ۱.۱.۱)"
+          TAG="v1.1.2"
+          TITLE="اپلیکیشن اندروید حسابداری — فروشگاه نوین آشپزخانه (نسخه ۱.۱.۲)"
           cat <<'EOF' > release-notes.md
-          نسخهٔ ۱.۱.۱ اپلیکیشن اندروید **حسابداری** (فروشگاه **نوین آشپزخانه**):
-          - **بازگشت به طراحی و تم قبلی** در صفحهٔ خانه و کل برنامه؛ طراحی «دفتر کل» به‌طور کامل حذف شد
-          - **کش آفلاین به `v18` ارتقا یافت** تا فایل‌های قدیمی پاک و نسخهٔ درست بارگذاری شود
-          - **بدون تغییر در امکانات:** تمام امکانات نسخهٔ ۱.۱.۰ (تاریخ شمسی، خروجی `.xlsx`، کارتخوان، چاپ برچسب بارکد، جستجوی سراسری و سایر موارد) حفظ شده‌اند
+          نسخهٔ ۱.۱.۲ اپلیکیشن اندروید **حسابداری** (فروشگاه **نوین آشپزخانه**):
+          - **فونت وزیر متن (Vazirmatn)** در کل برنامه
+          - **دکمه‌های پرداخت فروش** (تسویهٔ کامل، نصف مبلغ، نسیه) حالا همان گزینه‌ای را که انتخاب کرده‌اید نشان می‌دهند
+          - **شماره‌گذاری فاکتورها کوتاه‌تر شد:** فروش `ف-۱` و خرید `خ-۱` از ۱ شروع می‌شوند؛ پس از پاک‌سازی کامل از ۱ دوباره شروع می‌شوند
+          - **موجودی:** دکمهٔ «دسته‌بندی» برای باز و بسته کردن فهرست دسته‌ها اضافه شد و نوار جمع‌بندی فشرده‌تر است
+          - **برچسب بارکد:** چند کالا با تعداد جدا در یک فهرست چاپ؛ پیش‌نمایش برچسب‌ها و ذخیرهٔ PDF، چیدمان ۴ستونهٔ فشرده
+          - **کش آفلاین به `v20` ارتقا یافت**
           - **نصب مستقیم** روی نسخهٔ قبلی بدون حذف اطلاعات کاربر
           EOF
 

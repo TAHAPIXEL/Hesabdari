@@ -2,26 +2,12 @@
 @source "../../public/hsab.html";
 
 @theme {
-  --font-sans: "AbarMid", "AbarLow", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-  --font-display: "AbarHigh", "AbarMid", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-  --font-mono: "AbarLow", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: "Vazirmatn", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Vazirmatn", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+  --font-mono: "Vazirmatn", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-@font-face{font-family:"AbarLow";src:url("/fonts/AbarLow-Regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarLow";src:url("/fonts/AbarLow-SemiBold.woff") format("woff");font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarLow";src:url("/fonts/AbarLow-Bold.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarLow";src:url("/fonts/AbarLow-ExtraBold.woff") format("woff");font-weight:800;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarLow";src:url("/fonts/AbarLow-Black.woff") format("woff");font-weight:900;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarMid";src:url("/fonts/AbarMid-Regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarMid";src:url("/fonts/AbarMid-SemiBold.woff") format("woff");font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarMid";src:url("/fonts/AbarMid-Bold.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarMid";src:url("/fonts/AbarMid-ExtraBold.woff") format("woff");font-weight:800;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarMid";src:url("/fonts/AbarMid-Black.woff") format("woff");font-weight:900;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarHigh";src:url("/fonts/AbarHigh-Regular.woff") format("woff");font-weight:400;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarHigh";src:url("/fonts/AbarHigh-SemiBold.woff") format("woff");font-weight:600;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarHigh";src:url("/fonts/AbarHigh-Bold.woff") format("woff");font-weight:700;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarHigh";src:url("/fonts/AbarHigh-ExtraBold.woff") format("woff");font-weight:800;font-style:normal;font-display:swap}
-@font-face{font-family:"AbarHigh";src:url("/fonts/AbarHigh-Black.woff") format("woff");font-weight:900;font-style:normal;font-display:swap}
+@font-face{font-family:"Vazirmatn";src:url("/fonts/Vazirmatn-Variable.woff2") format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
 
 @layer base {
   /* ===== سیستم طراحی دوگانه و همگام: تم شب (Aurora Neo-Dark) و تم روز (Crystal Daylight) ===== */
@@ -76,9 +62,9 @@
     --mesh-a: rgba(99, 102, 241, 0.15);
     --mesh-b: rgba(6, 182, 212, 0.11);
     --mesh-c: rgba(139, 92, 246, 0.09);
-    --font-low: "AbarLow", "AbarMid", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-    --font-mid: "AbarMid", "AbarLow", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
-    --font-high: "AbarHigh", "AbarMid", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    --font-low: "Vazirmatn", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    --font-mid: "Vazirmatn", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+    --font-high: "Vazirmatn", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
   }
 
   /* ===== تم روز کریستالی (Crystal Daylight — کالیبره، خوش‌کنتراست و همگام در تمام سطوح) ===== */
@@ -153,7 +139,7 @@
 }
 
 @layer components {
-  /* سلسله‌مراتب نوری فونت ابر (Abar Optical Typography: High / Mid / Low) */
+  /* سلسله‌مراتب نوری فونت وزیرمتن (Vazirmatn) */
   .phead h1,.brand b,.sh h2,.onb h3,.posbar .in b{font-family:var(--font-high)}
   .sect h2,.chead h3,.kpi b,.hero .hnum b,#aTotal,.row .t,.row .v,.btn,.back-btn,.seg button,.ghost,.inp,.step input,.hub b,.steps b,.empty b,.toast span,.scan-top b,.scan-info{font-family:var(--font-mid)}
   .tk,.f>span,.sgrp,table.tb,table.tb th,table.tb td,.badge,.chip,.copy,.idx,.tab,.qa button,.sbtn,.row .s,.row .v small,.kpi i,.brand i,.phead p,.sh p,.hint,.err,.empty p,.hub i,.steps i,.scan-top i,.scan-info .live,.bars>div>em,.mono{font-family:var(--font-low)}
@@ -1387,16 +1373,42 @@
   .p-tot div{display:flex;justify-content:space-between;padding:2px 0}
   .p-tot .big{font-family:var(--font-high);font-size:16px;font-weight:900;border-top:1px dashed #666;margin-top:4px;padding-top:6px}
   .p-foot{text-align:center;margin-top:14px;font-family:var(--font-low);font-size:11px;border-top:1px dashed #666;padding-top:8px}
-  .lbl-print-sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:4mm;padding:4mm;direction:ltr}
+  .lbl-print-sheet{display:grid;grid-template-columns:repeat(4,1fr);gap:2mm;padding:0;direction:ltr}
   .lbl-print-sheet.roll{grid-template-columns:1fr;gap:3mm;padding:2mm}
   .lbl-print-item{
-    border:1px dashed #bbb;border-radius:2mm;padding:3mm 2mm;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;
+    border:0.2mm dashed #c4c4c4;border-radius:1mm;padding:1.2mm 1.5mm;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0.8mm;
     page-break-inside:avoid;break-inside:avoid;background:#fff;color:#000;
   }
-  .lbl-print-item svg{width:100%;max-width:52mm;height:14mm;display:block}
+  .lbl-print-item svg{width:100%;max-width:44mm;height:11mm;display:block}
+  .lbl-tag{font-family:var(--font-low);font-size:5.5pt;line-height:1.1;color:#333;align-self:stretch;margin-bottom:0.6mm;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
   .lbl-print-item .lbl-code{
     font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
-    font-size:10.5pt;font-weight:800;letter-spacing:.12em;color:#000;direction:ltr;line-height:1.15;
+    font-size:7.5pt;font-weight:800;letter-spacing:.08em;color:#000;direction:ltr;line-height:1.15;
   }
+}
+
+@layer components {
+  /* نوار موجودی: سه مقدار در یک کادر فشرده (موبایل: ردیفی؛ دسکتاپ: سه ستون) */
+  /* پیش‌نمایش برچسب‌ها روی صفحه (همان چیدمان چاپ، با ابعاد نمایشی) */
+  .lbl-prev{background:#fff;color:#000;border:1px solid var(--line);border-radius:14px;padding:10px;max-height:46vh;overflow:auto;direction:ltr}
+  .lbl-prev .lbl-print-sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:0}
+  .lbl-prev .lbl-print-item{border:1px dashed #c4c4c4;border-radius:6px;padding:5px 4px;display:flex;flex-direction:column;align-items:center;gap:3px;background:#fff;color:#000;min-width:0}
+  .lbl-prev .lbl-print-item svg{width:100%;height:34px;display:block}
+  .lbl-prev .lbl-tag{font-family:var(--font-low);font-size:9px;line-height:1.2;color:#333;align-self:stretch;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:start}
+  .lbl-prev .lbl-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;font-weight:800;direction:ltr;letter-spacing:.06em}
+  .kpi-strip{display:grid;grid-template-columns:1fr;padding:0;overflow:hidden}
+  .kpi-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid var(--line)}
+  .kpi-row:last-child{border-bottom:0}
+  .kpi-row b{font-size:15px;font-weight:800;white-space:nowrap}
+  .kpi-row small{font-size:11px;font-weight:600}
+  @media (min-width:640px){
+    .kpi-strip{grid-template-columns:repeat(3,1fr)}
+    .kpi-row{flex-direction:column;align-items:flex-start;gap:6px;border-bottom:0;border-inline-start:1px solid var(--line)}
+    .kpi-row:first-child{border-inline-start:0}
+  }
+  /* فهرست چاپ برچسب */
+  .lbl-q-row{align-items:center;gap:10px}
+  .lbl-q-ctl{display:flex;align-items:center;gap:6px;flex:none}
+  .lbl-q-n{min-width:36px;text-align:center;font-size:15px}
 }

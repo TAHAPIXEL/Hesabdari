@@ -245,7 +245,7 @@ export async function POST(req: Request) {
           key: "meta",
           value: {
             rev: nextRev,
-            seq: { sale: 1001, purchase: 501 },
+            seq: { sale: 1, purchase: 1, v: 2 },
             clearedAt: ts,
             updatedAt: ts,
           },
@@ -440,10 +440,25 @@ export async function POST(req: Request) {
       body.seq && typeof body.seq === "object"
         ? (body.seq as Record<string, unknown>)
         : {};
-    const mergedSeq = {
-      sale: Math.max(1001, num(prevSeq.sale), num(inSeq.sale)),
-      purchase: Math.max(501, num(prevSeq.purchase), num(inSeq.purchase)),
-    };
+    // شمارندهٔ فاکتور نسخهٔ ۲ (v: 2) از ۱ شروع می‌شود؛ پس از آن نسخه‌های قدیمی مقدار بالا را برنمی‌گردانند
+    const prevV2 = prevSeq.v === 2;
+    const inV2 = inSeq.v === 2;
+    const mergedSeq = inV2
+      ? {
+          sale: Math.max(1, num(inSeq.sale), prevV2 ? num(prevSeq.sale) : 0),
+          purchase: Math.max(1, num(inSeq.purchase), prevV2 ? num(prevSeq.purchase) : 0),
+          v: 2,
+        }
+      : prevV2
+        ? {
+            sale: Math.max(1, num(prevSeq.sale)),
+            purchase: Math.max(1, num(prevSeq.purchase)),
+            v: 2,
+          }
+        : {
+            sale: Math.max(1001, num(prevSeq.sale), num(inSeq.sale)),
+            purchase: Math.max(501, num(prevSeq.purchase), num(inSeq.purchase)),
+          };
 
     const settingsPayload: Row[] = [
       {

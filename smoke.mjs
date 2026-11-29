@@ -16,9 +16,7 @@ const requiredFiles = [
   "public/icons/icon-512.png",
   "public/icons/icon-maskable-192.png",
   "public/icons/icon-maskable-512.png",
-  "public/fonts/AbarLow-Regular.woff",
-  "public/fonts/AbarMid-Bold.woff",
-  "public/fonts/AbarHigh-Black.woff",
+  "public/fonts/Vazirmatn-Variable.woff2",
 ];
 for (const f of requiredFiles) {
   if (!fs.existsSync(f) || fs.statSync(f).size === 0) {
@@ -43,7 +41,7 @@ if (
   !swCode.includes("novin-cloud-sync") ||
   !swCode.includes("/manifest.webmanifest") ||
   !swCode.includes("/icons/icon-512.png") ||
-  !swCode.includes("/fonts/AbarHigh-Black.woff")
+  !swCode.includes("/fonts/Vazirmatn-Variable.woff2")
 ) {
   console.error("SW MISSING PRECACHE OR BG SYNC");
   process.exit(1);
@@ -148,7 +146,7 @@ const tests = [
   ["full JSON backup export & restore roundtrip", "(()=>{const snap=buildBackupPayload(); const jsonStr=JSON.stringify(snap); const prevP=S.products.length, prevI=S.invoices.length; S.products=[]; S.invoices=[]; importJSONObject(JSON.parse(jsonStr)); return snap.app==='نوین آشپزخانه' && snap.backupFormatVersion===3 && S.products.length===prevP && S.invoices.length===prevI && S._replaceAll===true && S._dirty===true;})()"],
   ["legacy دفتر حساب migrates to نوین آشپزخانه", "(()=>{const migrated=normalizeLoadedState({v:2,settings:{shop:'دفتر حساب',note:'از خرید شما سپاسگزاریم.'},products:[]}); return migrated.settings.shop==='نوین آشپزخانه' && migrated.settings.note.indexOf('نوین آشپزخانه')>-1;})()"],
   ["warm camera stream standby & fast resume helpers", "typeof pauseScan==='function' && typeof buildFastVideoConstraints==='function' && typeof requestAllAppPermissions==='function'"],
-  ["abar optical font families configured", "(()=>{const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\\n'); return css.includes('AbarLow') && css.includes('AbarMid') && css.includes('AbarHigh') && !css.includes(\"'Vaz'\");})()"],
+  ["Vazirmatn is the only site font (Abar removed from CSS)", "(()=>{const css=[...document.querySelectorAll('style')].map(s=>s.textContent).join('\\n'); return css.includes('Vazirmatn') && !css.includes('AbarLow') && !css.includes('AbarMid') && !css.includes('AbarHigh');})()"],
   ["no app download or install UI in website", "(()=>{for(const t of ['home','sale','stock','reports','more']){go(t); if(document.querySelector('[data-act=\"installPwa\"]'))return false;} return !document.getElementById('topInstallBtn') && !document.getElementById('permInstallBtn');})()"],
   ["nav buttons stay mounted without DOM rebuild", "(()=>{go('home'); const b0=document.querySelector('#tabbar .tab'); go('sale'); go('stock'); go('reports'); go('more'); go('home'); return document.querySelector('#tabbar .tab')===b0;})()"],
   ["render diff guard prevents unnecessary DOM replacement", "(()=>{go('home'); const el0=document.getElementById('page').firstElementChild; render({preserveScroll:true}); const el1=document.getElementById('page').firstElementChild; return el0===el1 && typeof stateDataFingerprint==='function' && stateDataFingerprint(S).length>20;})()"],
@@ -230,9 +228,9 @@ const androidChecks = [
   ["android app_name is حسابداری and logo.svg is accounting-themed", stringsSrc.includes('<string name="app_name">حسابداری</string>') && !logoSvgSrc.includes("M35 64c2-15.8") && logoSvgSrc.includes("M41 41H86L49.97")],
   ["android creates top-level حسابداری folder & routes ALL downloads there", mainActivitySrc.includes('HESABDARI_FOLDER_NAME = "حسابداری"') && mainActivitySrc.includes("ensureHesabdariFolderCreated") && mainActivitySrc.includes("setDownloadListener") && mainActivitySrc.includes("saveBase64File") && androidManifestSrc.includes("MANAGE_EXTERNAL_STORAGE") && androidManifestSrc.includes('android:requestLegacyExternalStorage="true"')],
   ["android WebChromeClient transparent poster & dedicated camera permission code", mainActivitySrc.includes("getDefaultVideoPoster") && mainActivitySrc.includes("REQ_WEB_CAMERA")],
-  ["android v1.1.1 package ir.hesabdari.novin + versionCode 15 + setAppTheme JS bridge", gradleSrc.includes('applicationId "ir.hesabdari.novin"') && gradleSrc.includes('versionName "1.1.1"') && gradleSrc.includes("versionCode 15") && mainActivitySrc.includes('CACHED_HTML_NAME = "cached_hsab_v18.html"') && mainActivitySrc.includes("purgeStaleWebCacheOnUpgrade") && mainActivitySrc.includes("#EEF2F9") && mainActivitySrc.includes("setStatusBarColor") && mainActivitySrc.includes("public void setAppTheme(String mode)") && mainActivitySrc.includes("setAppearanceLightStatusBars") && shortcutsSrc.includes('android:targetPackage="ir.hesabdari.novin"') && androidManifestSrc.includes('android:icon="@mipmap/ic_launcher"') && !manifest.icons.some((i) => i.sizes === "any" && i.type === "image/svg+xml")],
+  ["android v1.1.2 package ir.hesabdari.novin + versionCode 16 + setAppTheme JS bridge", gradleSrc.includes('applicationId "ir.hesabdari.novin"') && gradleSrc.includes('versionName "1.1.2"') && gradleSrc.includes("versionCode 16") && mainActivitySrc.includes('CACHED_HTML_NAME = "cached_hsab_v20.html"') && mainActivitySrc.includes("purgeStaleWebCacheOnUpgrade") && mainActivitySrc.includes("#EEF2F9") && mainActivitySrc.includes("setStatusBarColor") && mainActivitySrc.includes("public void setAppTheme(String mode)") && mainActivitySrc.includes("setAppearanceLightStatusBars") && shortcutsSrc.includes('android:targetPackage="ir.hesabdari.novin"') && androidManifestSrc.includes('android:icon="@mipmap/ic_launcher"') && !manifest.icons.some((i) => i.sizes === "any" && i.type === "image/svg+xml")],
   ["android WebView loadWithOverviewMode(false) + ServiceWorkerController + offline fallback", mainActivitySrc.includes("ws.setLoadWithOverviewMode(false)") && mainActivitySrc.includes("ServiceWorkerController.getInstance()") && mainActivitySrc.includes("interceptLocalWebAsset") && mainActivitySrc.includes("loadBundledHtmlFallback") && mainActivitySrc.includes("onRenderProcessGone")],
-  ["sw.js cache v18 bumped (theme revert to v1.0.10 look)", swCode.includes('"hesabdari-novin-v18"')],
+  ["sw.js cache v20 bumped (v1.1.2)", swCode.includes('"hesabdari-novin-v20"')],
   ["android native bridge v1.0.8: granular perms, POS TCP + Intent, xlsx mime, network security config", mainActivitySrc.includes("public String getPermissionsJson()") && mainActivitySrc.includes("public void requestMissingPermissions(String which)") && mainActivitySrc.includes("public void openAppSettings()") && mainActivitySrc.includes("public void posTcpSend(") && mainActivitySrc.includes("public void posIntent(") && mainActivitySrc.includes("__novinPosResult") && mainActivitySrc.includes("__novinPermsChanged") && mainActivitySrc.includes("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") && androidManifestSrc.includes('android:networkSecurityConfig="@xml/network_security_config"') && fs.existsSync("android-app/app/src/main/res/xml/network_security_config.xml")],
 ];
 for (const [label, ok] of androidChecks) {
