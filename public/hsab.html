@@ -536,7 +536,7 @@ function demoState(){
     mk('purchase',4,1,[[0,60],[1,20],[2,30]],1,'cash'),
     mk('purchase',5,4,[[5,10],[9,6]],.7,'bank')
   ];
-  const seq={sale:1001,purchase:501};
+  const seq={sale:1,purchase:1,v:2};
   invoices.forEach(i=>{i.no=(i.kind==='sale'?'ف-':'خ-')+fmtPlainDigits(seq[i.kind]++);});
   const receipts=[
     {id:uid(),date:daysAgoISO(2),contactId:contacts[1].id,dir:'in',amount:900000,method:'card',note:'پرداخت بابت فاکتور',updatedAt:ts},
@@ -557,7 +557,7 @@ function demoState(){
 }
 function seedState(){
   return {v:2,settings:baseSettings(),products:[],contacts:[],invoices:[],expenses:[],receipts:[],
-    seq:{sale:1001,purchase:501},draft:null,rev:0,_serverRev:0,_dirty:false,_deleted:[],_replaceAll:false,_clearAll:false,
+    seq:{sale:1,purchase:1,v:2},draft:null,rev:0,_serverRev:0,_dirty:false,_deleted:[],_replaceAll:false,_clearAll:false,
     createdAt:new Date().toISOString()};
 }
 function convertMoney(v,K){return Math.round(n(v)*K);}
@@ -598,7 +598,7 @@ function tomanToRial(o){
 function normalizeLoadedState(o){
   if(!o||!Array.isArray(o.products))return null;
   o.settings=normalizeShopBranding(Object.assign(baseSettings(),o.settings||{}));
-  o.seq=o.seq||{sale:1001,purchase:501};
+  o.seq=(o.seq&&o.seq.v===2)?o.seq:{sale:1,purchase:1,v:2};
   ['contacts','invoices','expenses','receipts'].forEach(k=>{o[k]=Array.isArray(o[k])?o[k]:[];});
   if((!o.v||o.v<2)&&o.settings.currency==='تومان')o=tomanToRial(o);
   o.v=2;
@@ -780,7 +780,7 @@ async function pushAll(){
       if(retryT){clearTimeout(retryT);retryT=null;}
       S._serverRev=n(j.rev);
       S.rev=Math.max(n(S.rev),S._serverRev);
-      if(j.seq)S.seq=j.seq;
+      if(j.seq&&j.seq.v===2)S.seq=j.seq;
       S._dirty=false;
       S._deleted=[];
       S._replaceAll=false;
@@ -849,7 +849,7 @@ async function syncCycle(silent){
         S.expenses=Array.isArray(remote.expenses)?remote.expenses:[];
         S.receipts=Array.isArray(remote.receipts)?remote.receipts:[];
         if(remote.seq&&typeof remote.seq==='object'){
-          S.seq={sale:Math.max(1001,n(remote.seq.sale)),purchase:Math.max(501,n(remote.seq.purchase))};
+          if(remote.seq.v===2)S.seq={sale:Math.max(1,n(remote.seq.sale)),purchase:Math.max(1,n(remote.seq.purchase)),v:2};
         }
         S._serverRev=remoteRev;
         S.rev=Math.max(n(S.rev),remoteRev);
@@ -887,7 +887,7 @@ async function syncCycle(silent){
           }
         }
         if(remote.seq&&typeof remote.seq==='object'){
-          S.seq={sale:Math.max(1001,n(S.seq.sale),n(remote.seq.sale)),purchase:Math.max(501,n(S.seq.purchase),n(remote.seq.purchase))};
+          if(remote.seq.v===2)S.seq={sale:Math.max(1,n(S.seq.sale),n(remote.seq.sale)),purchase:Math.max(1,n(S.seq.purchase),n(remote.seq.purchase)),v:2};
         }
       }
       const ok=await pushAll();
@@ -1363,6 +1363,13 @@ function ensureDraft(){
   if(!draft.paidMode)draft.paidMode=(!draft.id&&n(draft.paid)===0&&!draft.lines.length)?'full':'custom';
   return draft;
 }
+function nextInvNo(kind){
+  const pre=kind==='sale'?'ف-':'خ-';
+  const used=new Set(S.invoices.map(i=>i.no));
+  let k=Math.max(1,Math.round(n(S.seq&&S.seq[kind])||1));
+  while(used.has(pre+fmtPlainDigits(k)))k++;
+  return {no:pre+fmtPlainDigits(k),n:k};
+}
 function draftSub(){return sum(draft.lines.map(l=>n(l.qty)*n(l.price)));}
 function draftVat(){return 0;}
 function draftTotal(){return Math.max(0,round(draftSub()-n(draft.discount)));}
@@ -1388,7 +1395,7 @@ V.sale=function(){
   syncDraftPaid();
   const sale=draft.kind==='sale';
   const people=S.contacts.filter(c=>c.kind===(sale?'customer':'supplier'));
-  const nextNo=draft.no||((sale?'ف-':'خ-')+fmtPlainDigits(S.seq[draft.kind]));
+  const nextNo=draft.no||nextInvNo(draft.kind).no;
   const posCfg=(S.settings&&S.settings.pos)||defaultPosConfig();
   let h=phead(sale?'صدور فاکتور فروش':'ثبت فاکتور خرید',
     draft.id?('در حال ویرایش فاکتور '+esc(fmtInvNo(draft.no||''))):('شمارهٔ خودکار: '+esc(fmtInvNo(nextNo))),
@@ -1555,7 +1562,7 @@ function commitInvoiceNow(skipPosCheck){
   const sale=draft.kind==='sale';
   const c=contact(draft.contactId);
   const ts=new Date().toISOString();
-  const invNo=draft.no||((sale?'ف-':'خ-')+fmtPlainDigits(S.seq[draft.kind]));
+  const invNo=draft.no||nextInvNo(draft.kind).no;
   const noteFinal=draft.posRrn&&String(draft.note||'').indexOf(draft.posRrn)<0
     ? ((draft.note?draft.note+' · ':'')+'پیگیری کارتخوان: '+draft.posRrn)
     : (draft.note||'');
@@ -1570,7 +1577,7 @@ function commitInvoiceNow(skipPosCheck){
     if(inv)(inv.items||[]).forEach(l=>{const p=prod(l.pid);if(p){p.stock=round(n(p.stock)+(inv.kind==='sale'?1:-1)*n(l.qty),3);p.updatedAt=ts;}});
   }
   if(inv)Object.assign(inv,rec);
-  else{inv=Object.assign({id:uid()},rec);S.invoices.unshift(inv);S.seq[draft.kind]++;}
+  else{inv=Object.assign({id:uid()},rec);S.invoices.unshift(inv);S.seq[draft.kind]=nextInvNo(draft.kind).n;}
   inv.items.forEach(l=>{const p=prod(l.pid);if(p){p.stock=round(n(p.stock)+(sale?-1:1)*n(l.qty),3);p.updatedAt=ts;}});
   const id=inv.id;
   draft={id:inv.id,no:inv.no,kind:inv.kind,contactId:inv.contactId||'',
@@ -2562,7 +2569,7 @@ function buildBackupPayload(){
     exportedAt:new Date().toISOString(),
     v:2,
     rev:n(S.rev),
-    seq:S.seq||{sale:1001,purchase:501},
+    seq:S.seq||{sale:1,purchase:1,v:2},
     settings:cleanSettings,
     products:S.products||[],
     contacts:S.contacts||[],
@@ -2617,10 +2624,7 @@ function importJSONObject(parsed){
   o=JSON.parse(JSON.stringify(o));
   o.settings=normalizeShopBranding(Object.assign(baseSettings(),o.settings||{}));
   o.settings._updatedAt=ts;
-  o.seq={
-    sale:Math.max(1001,n(o.seq&&o.seq.sale)),
-    purchase:Math.max(501,n(o.seq&&o.seq.purchase))
-  };
+  o.seq=(o.seq&&o.seq.v===2)?{sale:Math.max(1,n(o.seq.sale)),purchase:Math.max(1,n(o.seq.purchase)),v:2}:{sale:1,purchase:1,v:2};
   ['products','contacts','invoices','expenses','receipts'].forEach(k=>{
     o[k]=Array.isArray(o[k])?o[k].filter(x=>x&&typeof x==='object').map(x=>Object.assign({id:x.id||uid(),updatedAt:x.updatedAt||ts},x)):[];
   });
