@@ -115,6 +115,10 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h2a2 2 0 0 1 2 2v2M9 20H7a2 2 0 0 1-2-2v-2"/><path d="M20 12a8 8 0 0 1-13.6 5.7M4 12a8 8 0 0 1 13.6-5.7"/><path d="M4 8v4h4M20 16v-4h-4"/></svg>
       دوربین
     </button>
+    <button class="sbtn" data-act="zoomCycle" id="zoomBtn" style="display:none">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5M11 8v6M8 11h6"/></svg>
+      <span>بزرگ‌نمایی</span>
+    </button>
     <button class="sbtn" data-act="torch" id="torchBtn">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l-1 5 3 3v2H7v-2l3-3-1-5z"/><path d="M12 13v7"/></svg>
       نور
@@ -2805,8 +2809,8 @@ function buildFastVideoConstraints(skipSavedDevice){
     try{prefId=localStorage.getItem(front?CAM_FRONT_KEY:CAM_REAR_KEY)||'';}catch(e){}
   }
   const base={
-    width:{ideal:1280},
-    height:{ideal:720},
+    width:{ideal:1920},
+    height:{ideal:1080},
     facingMode:front?'user':{ideal:'environment'}
   };
   if(prefId)base.deviceId={ideal:prefId};
@@ -2855,6 +2859,7 @@ function openScan(mode){
     ?'هر بارکد بلافاصله به فاکتور اضافه می‌شود و اسکن ادامه می‌یابد.'
     :'بارکد را داخل کادر بگیرید. <b>به‌محض خواندن اجرا می‌شود.</b>';
   $('#manualCode').value='';
+  scanCv.torchUserOff=false;scanCv.darkRun=0;scanCv.pendingCode='';scanCv.lastLum=128;
   $('#scan').hidden=false;
   document.documentElement.style.overflow='hidden';
   startScan(false);
@@ -2972,64 +2977,188 @@ function decodeCanvasWithZxing(canvas){
   }catch(e){}
   return '';
 }
-function boostContrastGrayscale(ctx,w,h){
-  try{
-    const img=ctx.getImageData(0,0,w,h),d=img.data;
-    let minL=255,maxL=0;
-    for(let i=0;i<d.length;i+=16){
-      const l=(d[i]*77+d[i+1]*150+d[i+2]*29)>>8;
-      if(l<minL)minL=l;
-      if(l>maxL)maxL=l;
-    }
-    const span=Math.max(24,maxL-minL),scale=255/span;
-    for(let i=0;i<d.length;i+=4){
-      let v=(((d[i]*77+d[i+1]*150+d[i+2]*29)>>8)-minL)*scale;
-      v=v<0?0:(v>255?255:v|0);
-      d[i]=d[i+1]=d[i+2]=v;
-    }
-    ctx.putImageData(img,0,0);
-  }catch(e){}
+/* ===== موتور خواندن بارکد: مسیرهای چندگانه پردازش تصویر ===== */
+const scanCv={roi:null,rot:null,full:null,lastLum:128,darkRun:0,pendingCode:'',pendingAt:0,zoomIdx:0,torchUserOff:false,zoomLevels:[1,2,3],zoomAuto:false,zoomSince:0};
+function scanSlot(key,w,h){
+  let sl=scanCv[key];
+  if(!sl){const c=document.createElement('canvas');sl=scanCv[key]={c:c,x:c.getContext('2d',{willReadFrequently:true})};}
+  if(sl.c.width!==w||sl.c.height!==h){sl.c.width=w;sl.c.height=h;}
+  return sl;
 }
+/* خواندن پیکسل‌ها به خاکستری + هیستوگرام + میانگین روشنایی */
+function grabGrayForScan(ctx,w,h){
+  const im=ctx.getImageData(0,0,w,h),d=im.data,n=w*h;
+  const g=new Uint8Array(n),hist=new Uint32Array(256);
+  for(let i=0,p=0;i<n;i++,p+=4){const v=(d[p]*77+d[p+1]*150+d[p+2]*29)>>8;g[i]=v;hist[v]++;}
+  let mean=0;for(let v=0;v<256;v++)mean+=hist[v]*v;
+  return {im:im,d:d,g:g,hist:hist,n:n,mean:Math.round(mean/Math.max(1,n))};
+}
+/* بهبود تصویر خاکستری: کشش کنتراست (صدک ۲٪ و ۹۸٪)، گاما برای تصاویر تیره، و تیزکردن لبه‌ها */
+function enhanceForScan(ctx,w,h,gamma){
+  const G=grabGrayForScan(ctx,w,h),d=G.d,g=G.g,hist=G.hist,n=G.n;
+  let acc=0,lo=0,hi=255;
+  for(let v=0;v<256;v++){acc+=hist[v];if(acc>=n*0.02){lo=v;break;}}
+  acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>=n*0.98){hi=v;break;}}
+  if(hi-lo<48)hi=Math.min(255,lo+48);
+  const lut=new Uint8Array(256);
+  for(let v=0;v<256;v++){let t=(v-lo)/(hi-lo);t=t<0?0:(t>1?1:t);lut[v]=Math.round(Math.pow(t,gamma)*255);}
+  const s=new Uint8Array(n);
+  for(let i=0;i<n;i++)s[i]=lut[g[i]];
+  for(let y=0;y<h;y++){
+    for(let x=0;x<w;x++){
+      let sum=0,cnt=0;
+      for(let dy=-1;dy<=1;dy++){const yy=y+dy;if(yy<0||yy>=h)continue;const row=yy*w;
+        for(let dx=-1;dx<=1;dx++){const xx=x+dx;if(xx<0||xx>=w)continue;sum+=s[row+xx];cnt++;}}
+      const i=y*w+x,base=s[i];
+      let v=Math.round(base+0.9*(base-sum/cnt));
+      v=v<0?0:(v>255?255:v);
+      const p=i*4;d[p]=d[p+1]=d[p+2]=v;d[p+3]=255;
+    }
+  }
+  ctx.putImageData(G.im,0,0);
+  return G.mean;
+}
+/* دوقطبی‌سازی تطبیقی: هر پیکسل با میانگین محلی همسایگی‌اش سنجیده می‌شود، پس میلهٔ سیاه در کادر سفید
+   و روی زمینهٔ خاکستری یکسان دیده می‌شود (آستانهٔ سراسری این کار را نمی‌کند). */
+function binarizeForScan(ctx,w,h,fac){
+  const G=grabGrayForScan(ctx,w,h),d=G.d,g=G.g;
+  const W=w+1,I=new Uint32Array(W*(h+1));
+  for(let y=0;y<h;y++){
+    let row=0;
+    for(let x=0;x<w;x++){row+=g[y*w+x];I[(y+1)*W+x+1]=I[y*W+x+1]+row;}
+  }
+  const r=Math.max(6,Math.round(Math.min(w,h)/12));
+  for(let y=0;y<h;y++){
+    const y0=Math.max(0,y-r),y1=Math.min(h-1,y+r);
+    for(let x=0;x<w;x++){
+      const x0=Math.max(0,x-r),x1=Math.min(w-1,x+r);
+      const area=(x1-x0+1)*(y1-y0+1);
+      const sum=I[(y1+1)*W+x1+1]-I[y0*W+x1+1]-I[(y1+1)*W+x0]+I[y0*W+x0];
+      const mean=sum/area;
+      const v=g[y*w+x]<mean*fac?0:255;
+      const p=(y*w+x)*4;d[p]=d[p+1]=d[p+2]=v;d[p+3]=255;
+    }
+  }
+  ctx.putImageData(G.im,0,0);
+  return G.mean;
+}
+/* شش مسیر پردازش که به‌نوبت روی هر فریم اجرا می‌شوند */
+const SCAN_STEPS=7;
 function decodeVideoFrameWithZxing(video,step){
   const vw=video.videoWidth,vh=video.videoHeight;
   if(!vw||!vh)return '';
-  if(!scanRoiCanvas){
-    scanRoiCanvas=document.createElement('canvas');
-    scanRoiCtx=scanRoiCanvas.getContext('2d',{willReadFrequently:true});
+  const kind=step%SCAN_STEPS;
+  // ۳: کادر کامل تصویر دوقطبی (QR و بارکدهای خارج از مرکز)
+  if(kind===3){
+    const fw=Math.min(960,vw),fh=Math.round(vh*fw/vw);
+    const F=scanSlot('full',fw,fh);
+    F.x.drawImage(video,0,0,vw,vh,0,0,fw,fh);
+    scanCv.lastLum=binarizeForScan(F.x,fw,fh,0.5);
+    return decodeCanvasWithZxing(F.c)||'';
   }
-  // ۱. برش نوار مرکزی بارکد با وضوح بالا (مطابق کادر نشانه‌گیری) برای خواندن فوری بارکدهای میله‌ای ریز
-  const sx=Math.round(vw*0.06),sy=Math.round(vh*0.20),sw=Math.max(64,Math.round(vw*0.88)),sh=Math.max(48,Math.round(vh*0.60));
-  const rw=Math.min(760,sw),rh=Math.max(120,Math.round(sh*(rw/sw)));
-  if(scanRoiCanvas.width!==rw||scanRoiCanvas.height!==rh){scanRoiCanvas.width=rw;scanRoiCanvas.height=rh;}
-  scanRoiCtx.drawImage(video,sx,sy,sw,sh,0,0,rw,rh);
-  if(step%3===2)boostContrastGrayscale(scanRoiCtx,rw,rh);
-  let found=decodeCanvasWithZxing(scanRoiCanvas);
-  if(found)return found;
-
-  // ۲. بررسی کل کادر تصویر در گام‌های متناوب برای QR و بارکدهای خارج از مرکز
-  if(step%2===1){
-    if(!scanFullCanvas){
-      scanFullCanvas=document.createElement('canvas');
-      scanFullCtx=scanFullCanvas.getContext('2d',{willReadFrequently:true});
-    }
-    const fw=Math.min(640,vw),fh=Math.max(160,Math.round(vh*(fw/vw)));
-    if(scanFullCanvas.width!==fw||scanFullCanvas.height!==fh){scanFullCanvas.width=fw;scanFullCanvas.height=fh;}
-    scanFullCtx.drawImage(video,0,0,vw,vh,0,0,fw,fh);
-    found=decodeCanvasWithZxing(scanFullCanvas);
-    if(found)return found;
+  // نوار مرکزی هم‌اندازهٔ کادر نشانه‌گیری با وضوح اصلی دوربین
+  const sx=Math.round(vw*0.04),sy=Math.round(vh*0.14),sw=Math.round(vw*0.92),sh=Math.round(vh*0.72);
+  const rw=Math.min(1600,sw),rh=Math.round(sh*rw/sw);
+  const R=scanSlot('roi',rw,rh);
+  R.x.drawImage(video,sx,sy,sw,sh,0,0,rw,rh);
+  if(kind===0){
+    const raw=R.x.getImageData(0,0,rw,rh).data;let sum=0,cnt=0;
+    for(let p=0;p<raw.length;p+=64){sum+=(raw[p]*77+raw[p+1]*150+raw[p+2]*29)>>8;cnt++;}
+    scanCv.lastLum=Math.round(sum/Math.max(1,cnt));
+    return decodeCanvasWithZxing(R.c)||'';
   }
-  return '';
+  if(kind===1){
+    scanCv.lastLum=enhanceForScan(R.x,rw,rh,scanCv.lastLum<90?0.6:1);
+    return decodeCanvasWithZxing(R.c)||'';
+  }
+  if(kind===2){
+    scanCv.lastLum=binarizeForScan(R.x,rw,rh,0.5);
+    return decodeCanvasWithZxing(R.c)||'';
+  }
+  if(kind===6){
+    scanCv.lastLum=binarizeForScan(R.x,rw,rh,0.8);
+    return decodeCanvasWithZxing(R.c)||'';
+  }
+  // ۴ و ۵: بارکد عمودی (روی جعبه یا قفسه) با چرخش ۹۰ درجه
+  const T=scanSlot('rot',rh,rw);
+  T.x.setTransform(1,0,0,1,0,0);
+  T.x.translate(rh/2,rw/2);T.x.rotate(Math.PI/2);T.x.drawImage(R.c,-rw/2,-rh/2);
+  T.x.setTransform(1,0,0,1,0,0);
+  if(kind===4)scanCv.lastLum=binarizeForScan(T.x,rh,rw,0.5);
+  return decodeCanvasWithZxing(T.c)||'';
+}
+/* تأیید دوباره: یک کد فقط وقتی اجرا می‌شود که دو بار پشت‌سرهم در فریم‌های جدا خوانده شود (کاهش خواندن اشتباه) */
+function confirmScanCode(code){
+  const now=Date.now();
+  if(code===scanCv.pendingCode&&now-scanCv.pendingAt<900){scanCv.pendingCode='';onCode(code);return;}
+  scanCv.pendingCode=code;scanCv.pendingAt=now;
+}
+/* نور کم: اگر چند فریم پشت‌سرهم تیره باشند و کاربر فلاش را خودش خاموش نکرده باشد، فلاش روشن می‌شود */
+function maybeAutoTorch(){
+  if(scanCv.lastLum<55)scanCv.darkRun++;else scanCv.darkRun=0;
+  if(scanCv.darkRun<14||torchOn||scanCv.torchUserOff)return;
+  scanCv.darkRun=0;
+  const tr=cam&&cam.getVideoTracks?cam.getVideoTracks()[0]:null;
+  if(!tr||!tr.getCapabilities)return;
+  let caps={};try{caps=tr.getCapabilities()||{};}catch(e){return;}
+  if(caps.torch===undefined)return;
+  torchOn=true;
+  tr.applyConstraints({advanced:[{torch:true}]}).then(()=>{
+    const b=$('#torchBtn');if(b)b.classList.add('on');toast('نور کم است؛ فلاش روشن شد');
+  }).catch(()=>{torchOn=false;});
+}
+/* دکمهٔ بزرگ‌نمایی: فقط وقتی دوربین قابلیت زوم دارد نمایش داده می‌شود */
+function refreshZoomBtn(){
+  const btn=$('#zoomBtn');if(!btn)return;
+  const tr=cam&&cam.getVideoTracks?cam.getVideoTracks()[0]:null;
+  let caps=null;try{caps=tr&&tr.getCapabilities?tr.getCapabilities():null;}catch(e){caps=null;}
+  if(!caps||!caps.zoom){btn.style.display='none';return;}
+  btn.style.display='';
+  applyScanZoom(false);
+}
+function applyScanZoom(notify){
+  const tr=cam&&cam.getVideoTracks?cam.getVideoTracks()[0]:null;
+  if(!tr||!tr.getCapabilities)return;
+  let caps=null;try{caps=tr.getCapabilities();}catch(e){return;}
+  if(!caps||!caps.zoom)return;
+  const want=scanCv.zoomLevels[scanCv.zoomIdx];
+  const z=Math.min(caps.zoom.max,Math.max(caps.zoom.min,want));
+  tr.applyConstraints({advanced:[{zoom:z}]}).then(()=>{
+    const b=$('#zoomBtn');if(b&&b.querySelector('span'))b.querySelector('span').textContent='بزرگ‌نمایی '+want+'×';
+    if(notify)toast('بزرگ‌نمایی '+want+'×');
+  }).catch(()=>{});
+}
+function cycleScanZoom(){
+  scanCv.zoomAuto=false;
+  scanCv.zoomIdx=(scanCv.zoomIdx+1)%scanCv.zoomLevels.length;
+  applyScanZoom(true);
+}
+/* بزرگ‌نمایی خودکار: اگر چند ثانیه بارکدی خوانده نشود، دوربین بین ۱× و ۲× و ۳× می‌چرخد تا بارکدهای ریز بزرگ‌تر دیده شوند */
+function autoZoomStep(ts){
+  if(!scanCv.zoomAuto)return;
+  if(!scanCv.zoomSince){scanCv.zoomSince=ts;return;}
+  if(ts-scanCv.zoomSince<2200)return;
+  const tr=cam&&cam.getVideoTracks?cam.getVideoTracks()[0]:null;
+  let caps=null;try{caps=tr&&tr.getCapabilities?tr.getCapabilities():null;}catch(e){caps=null;}
+  if(!caps||!caps.zoom){scanCv.zoomAuto=false;return;}
+  scanCv.zoomSince=ts;
+  scanCv.zoomIdx=(scanCv.zoomIdx+1)%scanCv.zoomLevels.length;
+  applyScanZoom(false);
 }
 function runHybridScanner(video){
   let busy=false,lastSwTick=0,lastHwTick=0,swStep=0;
+  scanCv.zoomAuto=true;scanCv.zoomSince=0;scanCv.zoomIdx=0;
+  refreshZoomBtn();
   const tick=(ts)=>{
     if($('#scan').hidden||!cam){loop=null;return;}
     if(!video.videoWidth||video.readyState<2){loop=requestAnimationFrame(tick);return;}
     // الف) موتور نرم‌افزاری آفلاین ZXing مستقیم روی فریم‌های زندهٔ camVideo (تضمین کارکرد ۱۰۰٪ روی Android WebView)
-    if((ts-lastSwTick)>=78){
+    if((ts-lastSwTick)>=60){
       lastSwTick=ts;
+      autoZoomStep(ts);
       const code=decodeVideoFrameWithZxing(video,swStep++);
-      if(code){onCode(code);if($('#scan').hidden||!cam){loop=null;return;}}
+      maybeAutoTorch();
+      if(code){confirmScanCode(code);if($('#scan').hidden||!cam){loop=null;return;}}
     }
     // ب) شتاب‌دهندهٔ سخت‌افزاری BarcodeDetector در صورت پشتیبانی واقعی مرورگر
     const det=initDetectorOnce();
@@ -3097,6 +3226,7 @@ async function toggleTorch(){
     const caps=track.getCapabilities?track.getCapabilities():{};
     if(!caps||caps.torch===undefined){toast('این دوربین نور (فلاش) ندارد','bad');return;}
     torchOn=!torchOn;
+    scanCv.torchUserOff=!torchOn;
     await track.applyConstraints({advanced:[{torch:torchOn}]});
     $('#torchBtn').classList.toggle('on',torchOn);
     toast(torchOn?'نور روشن شد':'نور خاموش شد');
@@ -3744,6 +3874,7 @@ document.addEventListener('click',function(e){
     case 'manualGo':{const i=$('#manualCode');if(i&&i.value.trim())handleCode(i.value.trim());else toast('شمارهٔ بارکد را وارد کنید','bad');break;}
     case 'switchCam':switchCam();break;
     case 'torch':toggleTorch();break;
+    case 'zoomCycle':cycleScanZoom();break;
     case 'copy':doCopy(v,el);break;
     case 'closeSheet':closeSheet();break;
     case 'openProduct':openProduct(v);break;

@@ -1,4 +1,4 @@
-const CACHE_NAME = "hesabdari-novin-v20";
+const CACHE_NAME = "hesabdari-novin-v21";
 
 const CORE_ASSETS = [
   "/",
