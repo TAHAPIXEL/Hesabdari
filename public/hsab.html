@@ -2978,7 +2978,7 @@ function decodeCanvasWithZxing(canvas){
   return '';
 }
 /* ===== موتور خواندن بارکد: مسیرهای چندگانه پردازش تصویر ===== */
-const scanCv={roi:null,rot:null,full:null,lastLum:128,darkRun:0,pendingCode:'',pendingAt:0,zoomIdx:0,torchUserOff:false,zoomLevels:[1,2,3]};
+const scanCv={roi:null,rot:null,full:null,lastLum:128,darkRun:0,pendingCode:'',pendingAt:0,zoomIdx:0,torchUserOff:false,zoomLevels:[1,2,3],zoomAuto:false,zoomSince:0};
 function scanSlot(key,w,h){
   let sl=scanCv[key];
   if(!sl){const c=document.createElement('canvas');sl=scanCv[key]={c:c,x:c.getContext('2d',{willReadFrequently:true})};}
@@ -3129,11 +3129,25 @@ function applyScanZoom(notify){
   }).catch(()=>{});
 }
 function cycleScanZoom(){
+  scanCv.zoomAuto=false;
   scanCv.zoomIdx=(scanCv.zoomIdx+1)%scanCv.zoomLevels.length;
   applyScanZoom(true);
 }
+/* بزرگ‌نمایی خودکار: اگر چند ثانیه بارکدی خوانده نشود، دوربین بین ۱× و ۲× و ۳× می‌چرخد تا بارکدهای ریز بزرگ‌تر دیده شوند */
+function autoZoomStep(ts){
+  if(!scanCv.zoomAuto)return;
+  if(!scanCv.zoomSince){scanCv.zoomSince=ts;return;}
+  if(ts-scanCv.zoomSince<2200)return;
+  const tr=cam&&cam.getVideoTracks?cam.getVideoTracks()[0]:null;
+  let caps=null;try{caps=tr&&tr.getCapabilities?tr.getCapabilities():null;}catch(e){caps=null;}
+  if(!caps||!caps.zoom){scanCv.zoomAuto=false;return;}
+  scanCv.zoomSince=ts;
+  scanCv.zoomIdx=(scanCv.zoomIdx+1)%scanCv.zoomLevels.length;
+  applyScanZoom(false);
+}
 function runHybridScanner(video){
   let busy=false,lastSwTick=0,lastHwTick=0,swStep=0;
+  scanCv.zoomAuto=true;scanCv.zoomSince=0;scanCv.zoomIdx=0;
   refreshZoomBtn();
   const tick=(ts)=>{
     if($('#scan').hidden||!cam){loop=null;return;}
@@ -3141,6 +3155,7 @@ function runHybridScanner(video){
     // الف) موتور نرم‌افزاری آفلاین ZXing مستقیم روی فریم‌های زندهٔ camVideo (تضمین کارکرد ۱۰۰٪ روی Android WebView)
     if((ts-lastSwTick)>=60){
       lastSwTick=ts;
+      autoZoomStep(ts);
       const code=decodeVideoFrameWithZxing(video,swStep++);
       maybeAutoTorch();
       if(code){confirmScanCode(code);if($('#scan').hidden||!cam){loop=null;return;}}
